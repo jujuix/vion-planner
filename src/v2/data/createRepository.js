@@ -93,6 +93,17 @@ export function createRepository(collection, adapter, options = {}) {
       return archived;
     },
 
+    restore(id) {
+      const records = readAll();
+      const index = records.findIndex(record => record.id === id);
+      if (index === -1 || !records[index].archivedAt) return null;
+
+      const restored = { ...records[index], archivedAt: null, updatedAt: now() };
+      records[index] = restored;
+      writeAll(records);
+      return restored;
+    },
+
     permanentlyDelete(id) {
       const records = readAll();
       const remaining = records.filter(record => record.id !== id);

@@ -65,6 +65,9 @@ test('filters, archives, restores visibility, and permanently deletes records', 
   assert.equal(store.tasks.list().length, 1);
   assert.equal(store.tasks.list({ filters: { status: 'done', dueDateFrom: '2026-04-19' } }).length, 1);
   assert.equal(store.tasks.list({ includeArchived: true }).length, 2);
+  assert.equal(store.tasks.restore(first.id).archivedAt, null);
+  assert.equal(store.tasks.list().length, 2);
+  store.tasks.archive(first.id);
   assert.equal(store.tasks.permanentlyDelete(first.id), true);
   assert.equal(store.tasks.getById(first.id), null);
   assert.equal(store.tasks.permanentlyDelete(first.id), false);
