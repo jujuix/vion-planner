@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import './v2.css';
 import { DEFAULT_WIDGETS, PAGE_DEFINITIONS } from './config/workspace';
 import WidgetShell from './components/WidgetShell';
+import Button from './components/ui/Button';
+import Dialog from './components/ui/Dialog';
+import FormField from './components/ui/FormField';
 import { WIDGETS } from './widgets/registry';
 
 const THEME_PRESETS = [
@@ -39,12 +42,13 @@ export default function AppV2() {
   const [themeMode, setThemeMode] = useState(saved.themeMode || 'system');
   const [accent, setAccent] = useState(saved.accent || '#4f6bff');
   const [newPageName, setNewPageName] = useState('');
+  const [pageNameError, setPageNameError] = useState('');
 
   const activePageInfo = pages.find(page => page.id === activePage) || PAGE_DEFINITIONS[0];
   const activeWidgets = widgetsByPage[activePage] || [];
 
   const persist = (next) => {
-    localStorage.setItem('vion-state-v1', JSON.stringify(next));
+    localStorage.setItem('vion-state-v1', JSON.stringify({ ...next, themeMode, accent }));
   };
 
   useEffect(() => {
@@ -72,11 +76,15 @@ export default function AppV2() {
   const addPage = (event) => {
     event.preventDefault();
     const label = newPageName.trim();
-    if (!label) return;
+    if (!label) {
+      setPageNameError('Sayfa adı boş bırakılamaz.');
+      return;
+    }
     const id = `page-${Date.now()}`;
     const nextPages = [...pages, { id, label, icon: '＋' }];
     setPages(nextPages);
     setNewPageName('');
+    setPageNameError('');
     persist({ activePage: id, pages: nextPages, widgetsByPage });
     setActivePage(id);
   };
@@ -105,8 +113,18 @@ export default function AppV2() {
           ))}
         </nav>
         <form className="v2-new-page" onSubmit={addPage}>
-          <input value={newPageName} onChange={event => setNewPageName(event.target.value)} placeholder="Yeni sayfa..." />
-          <button type="submit" aria-label="Sayfa ekle">＋</button>
+          <FormField
+            label="Yeni sayfa"
+            aria-label="Yeni sayfa adı"
+            value={newPageName}
+            onChange={event => {
+              setNewPageName(event.target.value);
+              if (pageNameError) setPageNameError('');
+            }}
+            placeholder="Yeni sayfa..."
+            error={pageNameError}
+          />
+          <Button type="submit" variant="icon" aria-label="Sayfa ekle">＋</Button>
         </form>
         <div className="v2-sidebar-footer">
           <span className="v2-avatar">V</span>
@@ -118,17 +136,20 @@ export default function AppV2() {
         <header className="v2-topbar">
           <div className="v2-breadcrumb">Çalışma alanı <span>/</span> {activePageInfo.label}</div>
           <div className="v2-top-actions">
-            <button type="button" className="v2-secondary">Bugün</button>
-            <button type="button" className={isEditing ? 'v2-primary active' : 'v2-primary'} onClick={() => setIsEditing(value => !value)}>
+            <Button type="button" onClick={() => {
+              setActivePage('overview');
+              persist({ activePage: 'overview', pages, widgetsByPage });
+            }}>Bugün</Button>
+            <Button type="button" variant="primary" className={isEditing ? 'active' : ''} onClick={() => setIsEditing(value => !value)}>
               {isEditing ? 'Düzenlemeyi bitir' : 'Düzenle'}
-            </button>
+            </Button>
           </div>
         </header>
 
         <section className="v2-content">
           <div className="v2-page-heading">
             <div><p className="v2-eyebrow">8 Eylül 2026 · Salı</p><h1>{activePageInfo.label}</h1><p className="v2-subtitle">{activePageInfo.description}</p></div>
-            {isEditing && <button type="button" className="v2-add" onClick={() => setShowAddWidget(true)}>＋ Widget ekle</button>}
+            {isEditing && <Button type="button" variant="primary" className="v2-add" onClick={() => setShowAddWidget(true)}>＋ Widget ekle</Button>}
           </div>
 
           {activePage === 'settings' ? (
@@ -158,14 +179,15 @@ export default function AppV2() {
       </main>
 
       {showAddWidget && (
-        <div className="v2-modal-backdrop" onClick={() => setShowAddWidget(false)}>
-          <div className="v2-modal" onClick={event => event.stopPropagation()}>
-            <div className="v2-modal-heading"><div><p className="v2-eyebrow">Sayfanı kişiselleştir</p><h2>Widget ekle</h2></div><button type="button" onClick={() => setShowAddWidget(false)}>×</button></div>
+        <Dialog
+          title="Widget ekle"
+          description="Sayfana eklemek istediğin widgetı seç."
+          onClose={() => setShowAddWidget(false)}
+        >
             <div className="v2-widget-options">
-              {Object.entries(WIDGETS).map(([id, widget]) => <button type="button" key={id} onClick={() => addWidget(id)} disabled={activeWidgets.includes(id)}><span>{widget.icon}</span>{widget.title}<small>{activeWidgets.includes(id) ? 'Ekli' : 'Ekle'}</small></button>)}
+              {Object.entries(WIDGETS).map(([id, widget]) => <Button variant="option" type="button" key={id} onClick={() => addWidget(id)} disabled={activeWidgets.includes(id)}><span>{widget.icon}</span>{widget.title}<small>{activeWidgets.includes(id) ? 'Ekli' : 'Ekle'}</small></Button>)}
             </div>
-          </div>
-        </div>
+        </Dialog>
       )}
     </div>
   );
