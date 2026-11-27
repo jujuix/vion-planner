@@ -47,9 +47,11 @@ export default function AppV2() {
   const [fontFamily, setFontFamily] = useState(saved.fontFamily || 'Poppins');
   const [newPageName, setNewPageName] = useState('');
   const [pageNameError, setPageNameError] = useState('');
+  const [today, setToday] = useState(() => new Date());
 
   const activePageInfo = pages.find(page => page.id === activePage) || PAGE_DEFINITIONS[0];
   const activeWidgets = widgetsByPage[activePage] || [];
+  const formattedDate = `${new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }).format(today)} · ${new Intl.DateTimeFormat('tr-TR', { weekday: 'long' }).format(today)}`;
 
   const persist = (next) => {
     localStorage.setItem('vion-state-v1', JSON.stringify({
@@ -72,6 +74,11 @@ export default function AppV2() {
     root.style.setProperty('--v2-font-family', fontFamily === 'System' ? 'system-ui, sans-serif' : `${fontFamily}, system-ui, sans-serif`);
     persist({ activePage, pages, widgetsByPage, themeMode, accent });
   }, [activePage, pages, widgetsByPage, themeMode, accent, scale, fontFamily, widgetSizesByPage]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setToday(new Date()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const updateWidgets = (nextWidgets) => {
     const next = { ...widgetsByPage, [activePage]: nextWidgets };
@@ -176,7 +183,7 @@ export default function AppV2() {
 
         <section className="v2-content">
           <div className="v2-page-heading">
-            <div><p className="v2-eyebrow">8 Eylül 2026 · Salı</p><h1>{activePageInfo.label}</h1><p className="v2-subtitle">{activePageInfo.description}</p></div>
+            <div><p className="v2-eyebrow">{formattedDate}</p><h1>{activePageInfo.label}</h1><p className="v2-subtitle">{activePageInfo.description}</p></div>
             {isEditing && activePage !== 'settings' && <Button type="button" variant="primary" className="v2-add" onClick={() => setShowAddWidget(true)}>＋ Widget ekle</Button>}
           </div>
 

@@ -98,6 +98,11 @@ html[data-theme-mode="dark"] .v2-check, html[data-theme-mode="system"] .v2-check
 .v2-button-primary:hover:not(:disabled) { border-color: var(--v2-accent-hover); background: var(--v2-accent-hover); color: #fff; }
 .v2-button-danger { border-color: var(--v2-danger); background: var(--v2-danger); color: #fff; }
 .v2-button-icon { width: 30px; min-width: 30px; height: 30px; min-height: 30px; padding: 0; border: 0; background: transparent; font-size: 18px; }
+
+.v2-widget-size-tools { display: flex; align-items: center; gap: 6px; width: 100%; margin-top: 12px; padding: 6px 8px; border: 1px solid var(--v2-border); border-radius: var(--v2-radius-sm); background: var(--v2-surface-alt); }
+.v2-widget-size-tools button { flex: 0 0 auto; min-width: 26px; height: 24px; padding: 0 6px; white-space: nowrap; font-size: 10px; }
+.v2-widget-size-tools span { font-size: 10px; }
+.v2-widget-size-tools input[type="range"] { flex: 1; min-width: 40px; width: auto; }
 .v2-button-option { display: grid; grid-template-columns: 30px 1fr auto; width: 100%; text-align: left; }
 .v2-button-spinner { width: 13px; height: 13px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: v2-spin .7s linear infinite; }
 @keyframes v2-spin { to { transform: rotate(360deg); } }
