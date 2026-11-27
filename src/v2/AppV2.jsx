@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import './v2.css';
 import { DEFAULT_WIDGETS, PAGE_DEFINITIONS } from './config/workspace';
 import WidgetShell from './components/WidgetShell';
+import WidgetGrid from './components/WidgetGrid';
 import Button from './components/ui/Button';
 import Dialog from './components/ui/Dialog';
 import FormField from './components/ui/FormField';
@@ -37,10 +38,13 @@ export default function AppV2() {
   const [activePage, setActivePage] = useState(saved.activePage || 'overview');
   const [pages, setPages] = useState(() => mergePages(saved.pages));
   const [widgetsByPage, setWidgetsByPage] = useState(saved.widgetsByPage || DEFAULT_WIDGETS);
+  const [widgetSizesByPage, setWidgetSizesByPage] = useState(saved.widgetSizesByPage || {});
   const [isEditing, setIsEditing] = useState(false);
   const [showAddWidget, setShowAddWidget] = useState(false);
   const [themeMode, setThemeMode] = useState(saved.themeMode || 'system');
   const [accent, setAccent] = useState(saved.accent || '#4f6bff');
+  const [scale, setScale] = useState(saved.scale || 100);
+  const [fontFamily, setFontFamily] = useState(saved.fontFamily || 'Poppins');
   const [newPageName, setNewPageName] = useState('');
   const [pageNameError, setPageNameError] = useState('');
 
@@ -48,7 +52,14 @@ export default function AppV2() {
   const activeWidgets = widgetsByPage[activePage] || [];
 
   const persist = (next) => {
-    localStorage.setItem('vion-state-v1', JSON.stringify({ ...next, themeMode, accent }));
+    localStorage.setItem('vion-state-v1', JSON.stringify({
+      ...next,
+      themeMode,
+      accent,
+      scale,
+      fontFamily,
+      widgetSizesByPage: next.widgetSizesByPage ?? widgetSizesByPage,
+    }));
   };
 
   useEffect(() => {
@@ -57,13 +68,28 @@ export default function AppV2() {
     root.style.setProperty('--v2-accent', accent);
     root.style.setProperty('--v2-accent-soft', `${accent}20`);
     root.style.setProperty('--v2-accent-pale', `${accent}12`);
+    root.style.setProperty('--v2-ui-scale', String(scale / 100));
+    root.style.setProperty('--v2-font-family', fontFamily === 'System' ? 'system-ui, sans-serif' : `${fontFamily}, system-ui, sans-serif`);
     persist({ activePage, pages, widgetsByPage, themeMode, accent });
-  }, [themeMode, accent]);
+  }, [activePage, pages, widgetsByPage, themeMode, accent, scale, fontFamily, widgetSizesByPage]);
 
   const updateWidgets = (nextWidgets) => {
     const next = { ...widgetsByPage, [activePage]: nextWidgets };
     setWidgetsByPage(next);
     persist({ activePage, pages, widgetsByPage: next });
+  };
+
+  const updateWidgetSize = (widgetId, changes) => {
+    const pageSizes = widgetSizesByPage[activePage] || {};
+    const nextSizes = {
+      ...widgetSizesByPage,
+      [activePage]: {
+        ...pageSizes,
+        [widgetId]: { ...pageSizes[widgetId], ...changes },
+      },
+    };
+    setWidgetSizesByPage(nextSizes);
+    persist({ activePage, pages, widgetsByPage, widgetSizesByPage: nextSizes });
   };
 
   const addWidget = (widgetId) => {
@@ -140,16 +166,18 @@ export default function AppV2() {
               setActivePage('overview');
               persist({ activePage: 'overview', pages, widgetsByPage });
             }}>Bugün</Button>
-            <Button type="button" variant="primary" className={isEditing ? 'active' : ''} onClick={() => setIsEditing(value => !value)}>
-              {isEditing ? 'Düzenlemeyi bitir' : 'Düzenle'}
-            </Button>
+            {activePage !== 'settings' && (
+              <Button type="button" variant="primary" className={isEditing ? 'active' : ''} onClick={() => setIsEditing(value => !value)}>
+                {isEditing ? 'Düzenlemeyi bitir' : 'Düzenle'}
+              </Button>
+            )}
           </div>
         </header>
 
         <section className="v2-content">
           <div className="v2-page-heading">
             <div><p className="v2-eyebrow">8 Eylül 2026 · Salı</p><h1>{activePageInfo.label}</h1><p className="v2-subtitle">{activePageInfo.description}</p></div>
-            {isEditing && <Button type="button" variant="primary" className="v2-add" onClick={() => setShowAddWidget(true)}>＋ Widget ekle</Button>}
+            {isEditing && activePage !== 'settings' && <Button type="button" variant="primary" className="v2-add" onClick={() => setShowAddWidget(true)}>＋ Widget ekle</Button>}
           </div>
 
           {activePage === 'settings' ? (
@@ -164,17 +192,54 @@ export default function AppV2() {
                 </div>
                 <p className="v2-theme-label">Vurgu rengi</p>
                 <div className="v2-theme-swatches">{THEME_PRESETS.map(theme => <button type="button" key={theme.id} aria-label={theme.label} className={accent === theme.color ? 'selected' : ''} style={{ '--swatch': theme.color }} onClick={() => setAccent(theme.color)} />)}</div>
-                <label className="v2-custom-color">Özel renk<input type="color" value={accent} onChange={event => setAccent(event.target.value)} /></label>
+                <label className="v2-custom-color">
+                  <span>Özel renk</span>
+                  <span className="v2-color-control" style={{ '--selected-color': accent }}>
+                    <span className="v2-color-preview" />
+                    <span>{accent.toUpperCase()}</span>
+                    <input type="color" value={accent} onChange={event => setAccent(event.target.value)} aria-label="Özel vurgu rengi seç" />
+                  </span>
+                </label>
+                <div className="v2-settings-divider" />
+                <div className="v2-setting-row">
+                  <div><strong>Arayüz ölçeği</strong><small>Paneli ekranına göre büyüt veya küçült.</small></div>
+                  <div className="v2-scale-control">
+                    <input type="range" min="80" max="120" step="5" value={scale} onChange={event => setScale(Number(event.target.value))} aria-label="Arayüz ölçeği" />
+                    <input className="v2-number-input" type="number" min="80" max="120" step="5" value={scale} onChange={event => setScale(Math.min(120, Math.max(80, Number(event.target.value) || 80)))} aria-label="Arayüz ölçeği yüzde" />
+                    <span>%</span>
+                  </div>
+                </div>
+                <label className="v2-font-setting">
+                  <span><strong>Yazı tipi</strong><small>Uygulama genelindeki metin görünümünü seç.</small></span>
+                  <span className="v2-select-wrap">
+                    <select value={fontFamily} onChange={event => setFontFamily(event.target.value)} aria-label="Yazı tipi">
+                      <option value="Poppins">Poppins</option>
+                      <option value="Inter">Inter</option>
+                      <option value="System">Sistem yazı tipi</option>
+                    </select>
+                  </span>
+                </label>
               </div>
             </section>
-          ) : <div className="v2-widget-grid">
+          ) : <WidgetGrid>
             {activeWidgets.map(widgetId => {
               const widget = WIDGETS[widgetId];
               if (!widget) return null;
               const WidgetComponent = widget.Component;
-              return <WidgetShell widget={widget} isEditing={isEditing} onRemove={() => removeWidget(widgetId)} key={widgetId}><WidgetComponent /></WidgetShell>;
+              return (
+                <WidgetShell
+                  widget={widget}
+                  isEditing={isEditing}
+                  size={widgetSizesByPage[activePage]?.[widgetId]}
+                  onSizeChange={changes => updateWidgetSize(widgetId, changes)}
+                  onRemove={() => removeWidget(widgetId)}
+                  key={widgetId}
+                >
+                  <WidgetComponent />
+                </WidgetShell>
+              );
             })}
-          </div>}
+          </WidgetGrid>}
         </section>
       </main>
 
