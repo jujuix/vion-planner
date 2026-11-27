@@ -6,6 +6,7 @@ import WidgetGrid from './components/WidgetGrid';
 import Button from './components/ui/Button';
 import Dialog from './components/ui/Dialog';
 import FormField from './components/ui/FormField';
+import CalendarPage from './calendar/CalendarPage';
 import TasksPage from './tasks/TasksPage';
 import { WIDGETS } from './widgets/registry';
 
@@ -174,7 +175,7 @@ export default function AppV2() {
               setActivePage('overview');
               persist({ activePage: 'overview', pages, widgetsByPage });
             }}>Bugün</Button>
-            {activePage !== 'settings' && activePage !== 'tasks' && (
+            {activePage !== 'settings' && activePage !== 'tasks' && activePage !== 'calendar' && (
               <Button type="button" variant="primary" className={isEditing ? 'active' : ''} onClick={() => setIsEditing(value => !value)}>
                 {isEditing ? 'Düzenlemeyi bitir' : 'Düzenle'}
               </Button>
@@ -185,10 +186,12 @@ export default function AppV2() {
         <section className="v2-content">
           <div className="v2-page-heading">
             <div><p className="v2-eyebrow">{formattedDate}</p><h1>{activePageInfo.label}</h1><p className="v2-subtitle">{activePageInfo.description}</p></div>
-            {isEditing && activePage !== 'settings' && activePage !== 'tasks' && <Button type="button" variant="primary" className="v2-add" onClick={() => setShowAddWidget(true)}>＋ Widget ekle</Button>}
+            {isEditing && activePage !== 'settings' && activePage !== 'tasks' && activePage !== 'calendar' && <Button type="button" variant="primary" className="v2-add" onClick={() => setShowAddWidget(true)}>＋ Widget ekle</Button>}
           </div>
 
-          {activePage === 'tasks' ? (
+          {activePage === 'calendar' ? (
+            <CalendarPage />
+          ) : activePage === 'tasks' ? (
             <TasksPage />
           ) : activePage === 'settings' ? (
             <section className="v2-settings-page">
